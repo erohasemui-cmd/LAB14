@@ -1,0 +1,44 @@
+name: CI Continuous Testing Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  continuous-testing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout repository code
+        uses: actions/checkout@v4
+
+      - name: 2. Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 3. Build Stage - Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 4. Static Analysis Stage - Lint with flake8
+        run: |
+          # Қателерді және код сапасын тексеру (Static Analysis)
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=120 --statistics
+
+      - name: 5. Test Stage & Quality Gate (Coverage >= 80%)
+        run: |
+          # Unit test орындау және Quality Gate (80% кем болса құлайды)
+          pytest --cov=medical_service --cov-report=term-missing --cov-report=html:coverage_html --cov-fail-under=80
+
+      - name: 6. Save Test & Coverage Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-coverage-report
+          path: coverage_html/
+          retention-days: 7
